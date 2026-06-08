@@ -1,10 +1,14 @@
 import psycopg2 as pg
 from psycopg2.extras import RealDictCursor
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
 
 class Userdetails:
     def __init__(self):
-        self.dsn = "postgresql://avnadmin:AVNS_WQdAbZsnh1HqQ8mRw0F@scholarship-application-aadhilahmed-b957.l.aivencloud.com:23341/defaultdb"
-
+        self.dsn = os.getenv("DATABASE_URL")
+    
     def get_connection(self):
         return pg.connect(
             dsn = self.dsn,
