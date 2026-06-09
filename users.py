@@ -2,10 +2,17 @@ import psycopg2 as pg
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
 import os
+from pydantic import BaseModel
 
 load_dotenv()
 
-class Userdetails:
+class User(BaseModel):
+    username: str
+    email: str
+    password: str
+    role: str
+
+class UserDetails:
     def __init__(self):
         self.dsn = os.getenv("DATABASE_URL")
     
@@ -17,11 +24,7 @@ class Userdetails:
     
     def create_user(
             self,
-            username: str,
-            email: str,
-            password: str,
-            role: str
-
+            user: User
     ):
         sql = """
             INSERT INTO users (username, email, password, role)
@@ -35,17 +38,12 @@ class Userdetails:
             with conn.cursor() as cur:
                 cur.execute(
                     sql,
-                    vars={
-                        "username": username,
-                        "email": email,
-                        "password": password,
-                        "role": role
-                    }
+                    user.model_dump()
                 )
 
                 new_user = cur.fetchone()
 
-                return dict(new_user)
+                return User.model_validate(new_user)
             
     def delete_user(
             self,
@@ -61,14 +59,12 @@ class Userdetails:
             with conn.cursor() as cur:
                 cur.execute(
                     sql,
-                    vars={
-                        "id": id
-                    }
+                    {"id": id}
                 )
 
                 deleted_user = cur.fetchone()
 
-                return dict(deleted_user)
+                return User.model_validate(deleted_user)
             
     def list_users(self):
         sql ="""
@@ -95,28 +91,22 @@ class Userdetails:
         
                 cur.execute(
                     sql,
-                    vars={
-                        "id": id
-                    }
+                    {"id": id}
                 )
 
                 user_data = cur.fetchone()
 
-                return dict(user_data)
+                return User.model_validate(user_data)
             
-    def update_user(
+    def update_username(
             self,
             id: int,
-            username: str,
-            email: str,
-            password: str
+            username: str
     ):
         sql = """
             UPDATE users
             SET
-                username = %(username)s,
-                email = %(email)s,
-                password = %(password)s
+                username = %(username)s
             WHERE id = %(id)s
             RETURNING *;   
         """
@@ -125,20 +115,47 @@ class Userdetails:
             with conn.cursor() as cur:
                 cur.execute(
                     sql,
-                    vars={
+                    {
                         "id": id,
-                        "username": username,
-                        "email": email,
-                        "password": password
+                        "username": username
                     }
+                    
                 )
 
-                updated_user = cur.fetchone()
+                updated_username = cur.fetchone()
 
-                return dict(updated_user)
+                return User.model_validate(updated_username)
+            
+    def update_password(
+            self,
+            id: int,
+            password: str
+    ):
+        sql = """
+            UPDATE users
+            SET
+                password = %(password)s
+            WHERE id = %(id)s
+            RETURNING *;
+        """
+
+        with self.get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    sql,
+                    {
+                        "id": id,
+                        "password": password
+                    }                    
+                )
+
+                updated_password = cur.fetchone()
+
+                return User.model_validate(updated_password)
+            
             
 
-u = Userdetails()
+# u = UserDetails()
 #new_user = u.create_user("Siva", "siva@gmail.com", "1234567890", "Student")
 
 #print(new_user)
@@ -152,7 +169,7 @@ u = Userdetails()
 # user_data = u.get_user(5)
 # print(user_data)
 
-users_data = u.list_users()
+# users_data = u.list_users()
 
-for row in users_data:
-    print(row)
+# for row in users_data:
+#     print(row)

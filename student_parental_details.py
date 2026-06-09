@@ -2,8 +2,18 @@ import psycopg2 as pg
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
 import os
+from pydantic import BaseModel
 
 load_dotenv()
+
+class ParentsInformation(BaseModel):
+    father_name: str
+    mother_name: str
+    parent_or_guardian_mobile_number: str
+    address_line: str
+    city: str
+    district: str
+    pincode: str
 
 class ParentalDetail:
     def __init__(self):
@@ -17,13 +27,7 @@ class ParentalDetail:
     
     def create_student_parental_details(
             self,
-            father_name: str,
-            mother_name: str,
-            parent_or_guardian_mobile_number: str,
-            address_line: str,
-            city: str,
-            district: str,
-            pincode: str
+            parents_information: ParentsInformation
     ):
         sql = """
             INSERT INTO student_parental_details(father_name, mother_name,
@@ -45,20 +49,12 @@ class ParentalDetail:
             with conn.cursor() as cur:
                 cur.execute(
                     sql,
-                    vars={
-                        "father_name": father_name,
-                        "mother_name": mother_name,
-                        "parent_or_guardian_mobile_number": parent_or_guardian_mobile_number,
-                        "address_line": address_line,
-                        "city": city,
-                        "district": district,
-                        "pincode": pincode
-                    }
+                    parents_information.model_dump()
                 )
 
                 student_parental_details = cur.fetchone()
 
-                return dict(student_parental_details)
+                return ParentsInformation.model_validate(student_parental_details)
             
     def list_student_parental_details(self):
         sql = """
@@ -84,57 +80,55 @@ class ParentalDetail:
             with conn.cursor() as cur:
                 cur.execute(
                     sql,
-                    vars={
-                        "student_id": student_id
-                    }
+                    {"student_id": student_id}
                 )
 
                 student_parental_details_by_id = cur.fetchone()
 
-                return dict(student_parental_details_by_id)
+                return ParentsInformation.model_validate(student_parental_details_by_id)
             
-    def update_student_parental_details(
-            self,
-            student_id: int,
-            father_name: str,
-            mother_name: str,
-            parent_or_guardian_mobile_number: str,
-            address_line: str,
-            city: str,
-            district: str,
-            pincode: str
-    ):
-        sql = """
-            UPDATE student_parental_details
-            SET
-                father_name = %(father_name)s,
-                mother_name = %(mother_name)s,
-                parent_or_guardian_mobile_number = %(parent_or_guardian_mobile_number)s,
-                address_line = %(address_line)s,
-                city = %(city)s,
-                district = %(district)s,
-                pincode = %(pincode)s
-            WHERE student_id = %(student_id)s
-            RETURNING *;
-        """
+    # def update_student_parental_details(
+    #         self,
+    #         student_id: int,
+    #         father_name: str,
+    #         mother_name: str,
+    #         parent_or_guardian_mobile_number: str,
+    #         address_line: str,
+    #         city: str,
+    #         district: str,
+    #         pincode: str
+    # ):
+    #     sql = """
+    #         UPDATE student_parental_details
+    #         SET
+    #             father_name = %(father_name)s,
+    #             mother_name = %(mother_name)s,
+    #             parent_or_guardian_mobile_number = %(parent_or_guardian_mobile_number)s,
+    #             address_line = %(address_line)s,
+    #             city = %(city)s,
+    #             district = %(district)s,
+    #             pincode = %(pincode)s
+    #         WHERE student_id = %(student_id)s
+    #         RETURNING *;
+    #     """
 
-        with self.get_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    sql,
-                    vars={
-                        "student_id": student_id,
-                        "father_name": father_name,
-                        "mother_name": mother_name,
-                        "parent_or_guardian_mobile_number": parent_or_guardian_mobile_number,
-                        "address_line": address_line,
-                        "city": city,
-                        "district": district,
-                        "pincode": pincode
-                    }
-                )
+    #     with self.get_connection() as conn:
+    #         with conn.cursor() as cur:
+    #             cur.execute(
+    #                 sql,
+    #                 vars={
+    #                     "student_id": student_id,
+    #                     "father_name": father_name,
+    #                     "mother_name": mother_name,
+    #                     "parent_or_guardian_mobile_number": parent_or_guardian_mobile_number,
+    #                     "address_line": address_line,
+    #                     "city": city,
+    #                     "district": district,
+    #                     "pincode": pincode
+    #                 }
+    #             )
 
-                updated_student_parental_details = cur.fetchone()
+    #             updated_student_parental_details = cur.fetchone()
 
-                return dict(updated_student_parental_details)
+    #             return dict(updated_student_parental_details)
             

@@ -3,8 +3,17 @@ from psycopg2.extras import RealDictCursor
 from datetime import date
 from dotenv import load_dotenv
 import os
+from pydantic import BaseModel
 
 load_dotenv()
+
+class StudentDetails(BaseModel):
+    first_name: str
+    last_name: str
+    family_name: str
+    date_of_birth: date
+    gender: str
+    mobile_number: str
 
 class PersonalDetail:
     def __init__(self):
@@ -18,12 +27,7 @@ class PersonalDetail:
     
     def create_student_personal_details(
             self,
-            first_name: str,
-            last_name: str,
-            family_name: str,
-            date_of_birth: date,
-            gender: str,
-            mobile_number: str
+            student_details: StudentDetails
     ):
         sql = """
             INSERT INTO student_personal_details(first_name, last_name, family_name,
@@ -43,19 +47,12 @@ class PersonalDetail:
             with conn.cursor() as cur:
                 cur.execute(
                     sql,
-                    vars={
-                        "first_name": first_name,
-                        "last_name": last_name,
-                        "family_name": family_name,
-                        "date_of_birth": date_of_birth,
-                        "gender": gender,
-                        "mobile_number": mobile_number
-                    }
+                    student_details.model_dump()
                 )
 
                 student_personal_details = cur.fetchone()
 
-                return dict(student_personal_details)
+                return StudentDetails.model_validate(student_personal_details)
     
     def list_student_personal_details(self):
         sql = """
@@ -81,55 +78,53 @@ class PersonalDetail:
             with conn.cursor() as cur:
                 cur.execute(
                     sql,
-                    vars={
-                        "student_id": student_id
-                    }
+                    {"student_id": student_id}
                 )
 
                 student_personal_details_by_id = cur.fetchone()
 
-                return dict(student_personal_details_by_id)
+                return StudentDetails.model_validate(student_personal_details_by_id)
             
-    def update_student_personal_details(
-            self,
-            student_id: int,
-            first_name: str,
-            last_name: str,
-            family_name: str,
-            date_of_birth: date,
-            gender: str,
-            mobile_number: str
-    ):
-        sql = """
-            UPDATE student_personal_details
-            SET
-                first_name = %(first_name)s,
-                last_name = %(last_name)s,
-                family_name = %(family_name)s,
-                date_of_birth = %(date_of_birth)s,
-                gender = %(gender)s,
-                mobile_number = %(mobile_number)s
-            WHERE student_id = %(student_id)s
-            RETURNING *;
-        """
+    # def update_student_personal_details(
+    #         self,
+    #         student_id: int,
+    #         first_name: str,
+    #         last_name: str,
+    #         family_name: str,
+    #         date_of_birth: date,
+    #         gender: str,
+    #         mobile_number: str
+    # ):
+    #     sql = """
+    #         UPDATE student_personal_details
+    #         SET
+    #             first_name = %(first_name)s,
+    #             last_name = %(last_name)s,
+    #             family_name = %(family_name)s,
+    #             date_of_birth = %(date_of_birth)s,
+    #             gender = %(gender)s,
+    #             mobile_number = %(mobile_number)s
+    #         WHERE student_id = %(student_id)s
+    #         RETURNING *;
+    #     """
 
-        with self.get_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    sql,
-                    vars={
-                        "student_id": student_id,
-                        "first_name": first_name,
-                        "last_name": last_name,
-                        "family_name": family_name,
-                        "date_of_birth": date_of_birth,
-                        "gender": gender,
-                        "mobile_number": mobile_number
-                    }
-                )
+    #     with self.get_connection() as conn:
+    #         with conn.cursor() as cur:
+    #             cur.execute(
+    #                 sql,
+    #                 vars={
+    #                     "student_id": student_id,
+    #                     "first_name": first_name,
+    #                     "last_name": last_name,
+    #                     "family_name": family_name,
+    #                     "date_of_birth": date_of_birth,
+    #                     "gender": gender,
+    #                     "mobile_number": mobile_number
+    #                 }
+    #             )
 
-                updated_student_personal_details = cur.fetchone()
+    #             updated_student_personal_details = cur.fetchone()
 
-                return dict(updated_student_personal_details)
+    #             return dict(updated_student_personal_details)
             
     
